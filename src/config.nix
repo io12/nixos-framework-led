@@ -41,11 +41,12 @@ lib.mkMerge [
       setuid = true;
       owner = "root";
       group = "root";
-      source = pkgs.writeScript "framework-led" ''
-        #!${pkgs.bash}/bin/bash -p
-        # Ensure argument is nonempty to avoid segfault
-        [ -n "$1" ] && ${pkgs.fw-ectool}/bin/ectool led power "$1"
-      '';
+      # Must be an ELF binary, not a script, to pass the wrapper integrity check
+      source = lib.getExe (
+        pkgs.writers.writeRustBin "framework-led" { } (
+          pkgs.replaceVars ./framework-led.rs { ectool = lib.getExe pkgs.fw-ectool; }
+        )
+      );
     };
   })
 
